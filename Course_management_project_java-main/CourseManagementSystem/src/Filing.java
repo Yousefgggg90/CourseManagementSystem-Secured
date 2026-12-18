@@ -1,9 +1,21 @@
 import java.io.*;import java.nio.charset.StandardCharsets;import java.nio.file.*;import java.util.*;
 public class Filing {
- private static Path file(String name){return Paths.get(System.getProperty("user.dir")).resolve(name);}
+ private static Path dataDirectory(){
+  Path current=Paths.get(System.getProperty("user.dir")).toAbsolutePath().normalize();
+  for(Path base=current;base!=null;base=base.getParent()){
+   Path nested=base.resolve("CourseManagementSystem");
+   if(isProjectDirectory(nested))return nested;
+   Path named=base.resolve("Course_management_project_java-main").resolve("CourseManagementSystem");
+   if(isProjectDirectory(named))return named;
+   if(isProjectDirectory(base))return base;
+  }
+  return current;
+ }
+ private static boolean isProjectDirectory(Path p){return Files.isDirectory(p.resolve("src"))&&Files.isRegularFile(p.resolve("courses.txt"));}
+ private static Path file(String name){return dataDirectory().resolve(name);}
  private static List<String> lines(String name)throws IOException{Path p=file(name);return Files.exists(p)?Files.readAllLines(p,StandardCharsets.UTF_8):Collections.emptyList();}
  private static void write(String name,List<String> data)throws IOException{Files.write(file(name),data,StandardCharsets.UTF_8,StandardOpenOption.CREATE,StandardOpenOption.TRUNCATE_EXISTING);}
- private static String clean(String s){return s.replace(',',' ').replace('\n',' ').replace('\r',' ').trim();}
+ private static String clean(String s){return s.replace(',',' ').replace('\\n',' ').replace('\\r',' ').trim();}
  public static void saveCoursesToFile(){List<String> out=new ArrayList<>();for(Course c:Main.courses)out.add(String.join(",",clean(c.getCourseName()),String.valueOf(c.getCourseId()),String.valueOf(c.getCreditHours()),String.valueOf(c.getMaxStudents()),String.valueOf(c.getCurrentStudents()),clean(c.getTeacherName())));save("courses.txt",out);}
  public static void saveTeachersToFile(){List<String> out=new ArrayList<>();for(Teacher t:Main.teachers)out.add(clean(t.getTeacherName())+","+t.getCourseId());save("teachers.txt",out);}
  public static void saveStudentsToFile(){List<String> out=new ArrayList<>();for(Student s:Main.students){StringBuilder b=new StringBuilder(clean(s.getStudentName())).append(',').append(clean(s.getStudentId()));for(Course c:s.getCourses())b.append(',').append(c.getCourseId()).append(':').append(s.getMarks().containsKey(c)?s.getMarks().get(c):"-");out.add(b.toString());}save("students.txt",out);}
